@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>REZDAR | نظام المفاضلة والقبول الجامعي</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #1e293b;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        
+        body { background-color: var(--bg); color: var(--text); line-height: 1.6; padding: 20px; }
+
+        .container { max-width: 1100px; margin: 0 auto; }
+
+        header { text-align: center; margin-bottom: 30px; padding: 25px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        header h1 { font-size: 2rem; margin-bottom: 8px; font-weight: 700; }
+        header p { opacity: 0.9; font-size: 1rem; }
+
+        .card { background: var(--card-bg); border-radius: 12px; padding: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #e2e8f0; }
+        
+        .section-title { font-size: 1.2rem; color: var(--primary); margin-bottom: 20px; padding-bottom: 10px; border-bottom: 2px solid #e2e8f0; font-weight: 700; }
+        
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-weight: 600; margin-bottom: 6px; color: #475569; font-size: 0.95rem; }
+        .form-group input, .form-group select {
+            padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; transition: border-color 0.3s;
+        }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
+
+        .btn {
+            background-color: var(--primary); color: white; border: none; padding: 14px 24px; border-radius: 8px;
+            font-size: 1.05rem; font-weight: 600; cursor: pointer; width: 100%; transition: background 0.3s; margin-top: 10px;
+        }
+        .btn:hover { background-color: var(--primary-dark); }
+        .btn:disabled { opacity: 0.7; cursor: not-allowed; }
+        
+        .btn-pdf { background-color: var(--danger); margin-top: 20px; display: none; }
+        .btn-pdf:hover { background-color: #dc2626; }
+
+        .results-section { display: none; animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .averages-display { display: flex; justify-content: space-around; margin-bottom: 25px; flex-wrap: wrap; gap: 15px; }
+        .avg-box { background: #f1f5f9; padding: 20px; border-radius: 10px; text-align: center; min-width: 200px; border: 1px solid #cbd5e1; flex: 1; }
+        .avg-box.highlight { background: #eff6ff; border-color: var(--primary); }
+        .avg-box h3 { font-size: 0.95rem; color: #64748b; margin-bottom: 5px; font-weight: 600; }
+        .avg-box .value { font-size: 1.8rem; font-weight: 800; color: var(--primary); }
+        .avg-box.highlight .value { color: var(--primary-dark); }
+
+        .table-container { overflow-x: auto; border-radius: 8px; border: 1px solid #e2e8f0; }
+        table { width: 100%; border-collapse: collapse; background: white; min-width: 800px; }
+        th, td { padding: 12px 15px; text-align: right; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+        th { background-color: #f8fafc; font-weight: 700; color: #475569; position: sticky; top: 0; }
+        tr:hover { background-color: #f8fafc; }
+
+        .local-badge { background: var(--primary); color: white; padding: 3px 8px; border-radius: 4px; font-size: 0.75rem; margin-left: 8px; vertical-align: middle; font-weight: 600; }
+
+        .prob-vh { color: #059669; font-weight: 700; background: #d1fae5; padding: 4px 10px; border-radius: 6px; display: inline-block; font-size: 0.85rem; }
+        .prob-h { color: var(--success); font-weight: 700; background: #dcfce7; padding: 4px 10px; border-radius: 6px; display: inline-block; font-size: 0.85rem; }
+        .prob-m { color: var(--warning); font-weight: 700; background: #fef3c7; padding: 4px 10px; border-radius: 6px; display: inline-block; font-size: 0.85rem; }
+        .prob-l { color: var(--danger); font-weight: 700; background: #fee2e2; padding: 4px 10px; border-radius: 6px; display: inline-block; font-size: 0.85rem; }
+
+        .loader { text-align: center; padding: 20px; color: var(--primary); font-weight: 600; display: none; }
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(37,99,235,0.3); border-radius: 50%; border-top-color: var(--primary); animation: spin 1s ease-in-out infinite; margin-left: 10px; vertical-align: middle; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .err-msg { background: #fee2e2; color: #991b1b; padding: 15px; border-radius: 8px; text-align: center; display: none; margin-top: 15px; font-weight: 600; }
+
+        footer { text-align: center; margin-top: 30px; color: #64748b; font-size: 0.9rem; padding: 20px; }
+
+        @media print {
+            .no-print { display: none !important; }
+            body { background: white; }
+            .card { box-shadow: none; border: 1px solid #ddd; }
+            header { background: white; color: black; box-shadow: none; border-bottom: 2px solid black; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="no-print">
+        <h1>REZDAR | نظام المفاضلة والقبول الجامعي</h1>
+        <p>حساب المعدل وتحديد فرص القبول       </p>
+    </header>
+
+    <div class="card no-print">
+        <div class="section-title">المعلومات الأساسية</div>
+        <div class="form-grid">
+            <div class="form-group">
+                <label>المحافظة الجغرافية</label>
+                <select id="city">
+                    <option value="">-- اختر المحافظة --</option>
+                    <option value="السليمانية">السليمانية</option>
+                    <option value="دهوك">دهوك</option>
+                    <option value="هولير">هولير</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>حالة التخرج</label>
+                <select id="gradStatus">
+                    <option value="new">خريج السنة الحالية</option>
+                    <option value="old">خريج سنوات سابقة</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div class="card no-print">
+        <div class="section-title">درجات وعلامات الطالب الدراسية</div>
+        <div class="form-grid">
+            <div class="form-group"><label>الرياضيات</label><input type="number" id="math" min="0" max="100" step="0.01" placeholder="0-100"></div>
+            <div class="form-group"><label>الفيزياء</label><input type="number" id="physics" min="0" max="100" step="0.01" placeholder="0-100"></div>
+            <div class="form-group"><label>الكيمياء</label><input type="number" id="chemistry" min="0" max="100" step="0.01" placeholder="0-100"></div>
+            <div class="form-group"><label>الأحياء</label><input type="number" id="biology" min="0" max="100" step="0.01" placeholder="0-100"></div>
+            <div class="form-group"><label>الإنجليزي</label><input type="number" id="english" min="0" max="100" step="0.01" placeholder="0-100"></div>
+            <div class="form-group"><label>الكوردي</label><input type="number" id="kurdish" min="0" max="100" step="0.01" placeholder="0-100"></div>
+            <div class="form-group"><label>العربي مع الإسلامية</label><input type="number" id="arabic" min="0" max="100" step="0.01" placeholder="0-100"></div>
+            <div class="form-group"><label>معدل الصف العاشر</label><input type="number" id="g10" min="0" max="100" step="0.01" placeholder="0-100"></div>
+            <div class="form-group"><label>معدل الصف الحادي عشر</label><input type="number" id="g11" min="0" max="100" step="0.01" placeholder="0-100"></div>
+        </div>
+
+        <button class="btn" id="calcBtn" onclick="startCalculation()">احسب واستخرج وثيقة القبولات</button>
+        <div class="loader" id="loader">جاري تجهيز البيانات وحساب النتائج <div class="spinner"></div></div>
+        <div class="err-msg" id="errMsg"></div>
+    </div>
+
+    <div id="resultsSection" class="results-section">
+        <div class="card" id="pdfContent">
+            <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #e2e8f0; padding-bottom: 15px;">
+                <h2 style="color: var(--primary);">   </h2>
+                <p style="color: #64748b; margin-top: 5px;">   </p>
+            </div>
+
+            <div class="averages-display">
+                <div class="avg-box">
+                    <h3>المعدل العام</h3>
+                    <div class="value" id="rate1Val">0.00%</div>
+                </div>
+                <div class="avg-box highlight">
+                    <h3>معدل الكليات الطبية والهندسية </h3>
+                    <div class="value" id="rate2Val">0.00%</div>
+                </div>
+            </div>
+
+            <div class="section-title">الأقسام المؤهلة للقبول   </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="text-align: center; width: 60px;">التسلسل</th>
+                            <th>المدينة</th>
+                            <th>الجامعة</th>
+                            <th>الكلية</th>
+                            <th>القسم</th>
+                            <th>نوع الدراسة</th>
+                            <th>معدل الطالب</th>
+                            <th>الاحتمالية</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsBody"></tbody>
+                </table>
+            </div>
+            
+            <div style="margin-top: 15px; font-size: 0.85rem; color: #64748b; text-align: center;">
+                <p>* تم حساب المعدل بناءً على معادلة: 70% من المعدل الأساسي + 30% من المواد الموزونة.</p>
+                <p>* تشمل القائمة فقط الأقسام التي لا يتجاوز فيها الفرق بين معدل الطالب ومعدل القسم 4%.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <footer class="no-print">
+        <p>تطوير المنصة التعليمية  بواسطة ريزدار   2026</p>
+    </footer>
+</div>
+
+<script>
+// ===================== روابط Google Sheets =====================
+const URLS = {
+    new: {
+        'دهوك': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTY1A3VRNq9Df9D8fOwN3-Bnz7VIifKeZ5d_en5CUD6kb2Asq6_qlGcZqk1Bz_YncTGd6QSPoOGIHKz/pub?output=csv',
+        'هولير': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQyJ-FERQKOs6pueheLtquVMCHKR-V1PhA2YUOQoYXQg3XKrbtaoQENZX1p0CAFbFSaoLNPXA2zEWxY/pub?output=csv',
+        'السليمانية': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTw4c28jmiMrh2kI-8OwViXbLcLHcA54utsEeFPalcflVnrQQDmxuy0fbf6DN7s_yLUXmOJkLnSyX8m/pub?output=csv'
+    },
+    old: {
+        'دهوك': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQ-PTmNoZQ7jTxQzPaAdsDVszIjMSnJRl3yupGb6zLBXdVsVsFrcuB2EXbVLe1MKAFrcXffczMBNajx/pub?output=csv',
+        'هولير': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSGM9jJ-R0Ot3sGC4Y7Tz-Nhq2MGR25mTxvwsjTpW3TV57kYVbzpqZCc-kEc6RwF-1-wak6PSkL2ZBM/pub?output=csv',
+        'السليمانية': 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSWb5oiMIA_ATi1WS_KHZgSoQG18hZ-92KsfeUaC9FSWFqgZV9mRXbl3tqEI7v8xmV-tQJ2eR0bZ5c-/pub?output=csv'
+    }
+};
+
+// ===================== دوال مساعدة =====================
+function getNum(id) {
+    const val = parseFloat(document.getElementById(id).value);
+    return isNaN(val) ? 0 : val;
+}
+
+function parseNum(val) {
+    if (!val) return 0;
+    return parseFloat(String(val).replace('%', '').trim()) || 0;
+}
+
+function parseCSV(text) {
+    const lines = text.split('\n').filter(l => l.trim());
+    if (lines.length < 2) return [];
+    const headers = lines[0].split(',').map(h => h.trim().replace(/"/g, ''));
+    const data = [];
+    for (let i = 1; i < lines.length; i++) {
+        const vals = lines[i].split(',').map(v => v.trim().replace(/"/g, ''));
+        const row = {};
+        headers.forEach((h, idx) => row[h] = vals[idx] || '');
+        data.push(row);
+    }
+    return data;
+}
+
+// ===================== حساب المعدلات =====================
+function calculateRates(m, p, c, b, e, k, a, g10, g11) {
+    const weights = { m: 6, p: 4, c: 4, b: 4, e: 5, k: 4, a: 5 };
+    const sumW = 32;
+
+    const stdAvg = (obj) => Object.values(obj).reduce((s, v) => s + v, 0) / Object.keys(obj).length;
+    const wAvg = (obj, w) => { let s = 0; for(let key in obj) s += obj[key] * w[key]; return s / sumW; };
+
+    const std1 = stdAvg({m, p, c, b, e, k, a});
+    const w1 = wAvg({m, p, c, b, e, k, a}, weights);
+    const swedish1 = (w1 * 0.8) + (g10 * 0.1) + (g11 * 0.1);
+    const rate1 = Math.max(std1, swedish1);
+
+    const scenarios = [
+        {m, p, c, b, e, k, a}, {m, p, c, b, e}, {m, p, c, b, e, k}, {m, p, c, b, e, a}
+    ];
+    const wScenarios = [
+        {m:6, p:4, c:4, b:4, e:5, k:4, a:5}, {m:6, p:4, c:4, b:4, e:5}, {m:6, p:4, c:4, b:4, e:5, k:4}, {m:6, p:4, c:4, b:4, e:5, a:5}
+    ];
+
+    let maxStd2 = 0, maxW2 = 0;
+    for(let i=0; i<scenarios.length; i++) {
+        maxStd2 = Math.max(maxStd2, stdAvg(scenarios[i]));
+        let wSum = Object.values(wScenarios[i]).reduce((s, v) => s + v, 0);
+        let currentW = 0;
+        for(let key in scenarios[i]) currentW += scenarios[i][key] * wScenarios[i][key];
+        maxW2 = Math.max(maxW2, currentW / wSum);
+    }
+    
+    const swedish2 = (maxW2 * 0.8) + (g10 * 0.1) + (g11 * 0.1);
+    const rate2 = Math.max(maxStd2, swedish2);
+
+    return { rate1, rate2 };
+}
+
+// ===================== العملية الرئيسية =====================
+async function startCalculation() {
+    const city = document.getElementById('city').value;
+    const status = document.getElementById('gradStatus').value;
+    const btn = document.getElementById('calcBtn');
+    const loader = document.getElementById('loader');
+    const errMsg = document.getElementById('errMsg');
+
+    errMsg.style.display = 'none';
+    document.getElementById('resultsSection').style.display = 'none';
+
+    if (!city) {
+        errMsg.textContent = "يرجى اختيار المحافظة أولاً!";
+        errMsg.style.display = 'block';
+        return;
+    }
+
+    const m = getNum('math'), p = getNum('physics'), c = getNum('chemistry'), b = getNum('biology');
+    const e = getNum('english'), k = getNum('kurdish'), a = getNum('arabic');
+    const g10 = getNum('g10'), g11 = getNum('g11');
+
+    if (m === 0 && p === 0 && c === 0 && b === 0 && e === 0 && k === 0 && a === 0) {
+        errMsg.textContent = "يرجى إدخال علامات الطالب على الأقل في مادة واحدة!";
+        errMsg.style.display = 'block';
+        return;
+    }
+
+    btn.disabled = true;
+    loader.style.display = 'block';
+
+    try {
+        const url = URLS[status][city];
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("فشل الاتصال بملف البيانات. تأكد من اتصال الإنترنت.");
+        const csvText = await response.text();
+        const allData = parseCSV(csvText);
+
+        if (allData.length === 0) throw new Error("ملف البيانات فارغ أو غير صالح.");
+
+        const { rate1, rate2 } = calculateRates(m, p, c, b, e, k, a, g10, g11);
+        document.getElementById('rate1Val').textContent = rate1.toFixed(2) + '%';
+        document.getElementById('rate2Val').textContent = rate2.toFixed(2) + '%';
+
+        let results = [];
+        allData.forEach(row => {
+            const req = parseNum(row['المعدل']);
+            if (isNaN(req) || req === 0) return;
+
+            const avgType = parseInt(row['نوع المعدل']) || 1;
+            const baseRate = (avgType === 2) ? rate2 : rate1;
+
+            const wM = parseNum(row['الرياضيات']), wP = parseNum(row['الفيزياء']), wC = parseNum(row['الكيمياء']);
+            const wB = parseNum(row['الاحياء']), wE = parseNum(row['الإنكليزي']), wK = parseNum(row['الكوردي']), wA = parseNum(row['العربي مع الإسلامية']);
+
+            const totalWeight = wM + wP + wC + wB + wE + wK + wA;
+            let finalScore;
+            
+            if (totalWeight === 0) {
+                finalScore = baseRate;
+            } else {
+                const subjectScore = ((m * wM) + (p * wP) + (c * wC) + (b * wB) + (e * wE) + (k * wK) + (a * wA)) / 100;
+                finalScore = (baseRate * 0.70) + subjectScore;
+            }
+
+            // الفارق بين معدل القسم ومعدل الطالب
+            const diff = req - finalScore;
+
+            // الفلترة الصارمة: استبعاد فوري إذا كان الطالب أقل من المعدل بأكثر من 4%
+            if (diff > 4.0) {
+                return; 
+            }
+
+            let probText, probClass;
+            if (diff <= 0) { probText = "عالي جدا"; probClass = "prob-vh"; }
+            else if (diff <= 1.0) { probText = "عالي"; probClass = "prob-h"; }
+            else if (diff <= 2.5) { probText = "متوسط"; probClass = "prob-m"; }
+            else { probText = "ضعيف"; probClass = "prob-l"; }
+
+            results.push({
+                city: row['المدينة'] || '',
+                uni: row['اسم الجامعة'] || '',
+                college: row['الكلية/معهد'] || '',
+                dept: row['القسم'] || '',
+                type: row['نوع الدراسة'] || '',
+                period: row['فترة الدراسة'] || '',
+                score: finalScore,
+                req: req,
+                diff: diff,
+                probText, probClass,
+                isLocal: (row['المدينة'] || '').trim() === city
+            });
+        });
+
+        // الترتيب: المدينة المحلية أولاً، ثم حسب الأفضلية (الفارق الأقل أو السلبي يعني أفضلية أعلى)
+        results.sort((a, b) => {
+            if (a.isLocal && !b.isLocal) return -1;
+            if (!a.isLocal && b.isLocal) return 1;
+            return a.diff - b.diff; 
+        });
+
+        const tbody = document.getElementById('resultsBody');
+        tbody.innerHTML = '';
+
+        if (results.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 30px; color: var(--danger); font-weight: bold;">لا توجد أقسام متاحة للقبول ضمن هامش 4% بناءً على معدلاتك الحالية.</td></tr>';
+        } else {
+            results.forEach((r, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="text-align: center; font-weight: bold; color: var(--primary);">${index + 1}</td>
+                    <td>${r.isLocal ? '<span class="local-badge">محلي</span>' : ''}${r.city}</td>
+                    <td><strong>${r.uni}</strong></td>
+                    <td>${r.college}</td>
+                    <td>${r.dept}</td>
+                    <td>${r.type} <br><small style="color: #64748b">${r.period}</small></td>
+                    <td style="font-weight: bold; color: var(--primary);">${r.score.toFixed(2)}%</td>
+                    <td><span class="${r.probClass}">${r.probText}</span></td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        document.getElementById('resultsSection').style.display = 'block';
+        document.querySelector('.btn-pdf').style.display = 'block';
+        document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth' });
+
+    } finally {
+        btn.disabled = false;
+        loader.style.display = 'none';
+    }
+}
+
+// ===================== تصدير PDF =====================
+function exportPDF() {
+    const element = document.getElementById('pdfContent');
+    const opt = {
+        margin: 0.3,
+        filename: 'الاقسام.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+    };
+    const btn = document.querySelector('.btn-pdf');
+    const orig = btn.textContent;
+    btn.textContent = 'جاري إنشاء الملف...';
+    btn.disabled = true;
+    html2pdf().set(opt).from(element).save().then(() => {
+        btn.textContent = orig;
+        btn.disabled = false;
+    });
+}
+</script>
+
+</body>
+</html>
